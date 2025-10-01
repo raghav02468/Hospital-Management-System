@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile - Hospital Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="fas fa-hospital"></i> Hospital Management System</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/patients}">Patients</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/doctors}">Doctors</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/appointments}">Appointments</a></li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user"></i> <span sec:authentication="name">User</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item active" th:href="@{/profile}">Profile</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" th:href="@{/logout}">Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Error Message -->
+        <div th:if="${errorMessage}" class="alert alert-danger">
+            <span th:text="${errorMessage}"></span>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-user-circle"></i> User Profile
+                        </h4>
+                    </div>
+                    <div class="card-body" th:if="${user}">
+                        <div class="row">
+                            <div class="col-md-4 text-center">
+                                <div class="profile-avatar mb-3">
+                                    <i class="fas fa-user-circle fa-8x text-muted"></i>
+                                </div>
+                                <h5 th:text="${user.fullName}">Full Name</h5>
+                                <span class="badge fs-6" 
+                                      th:classappend="${user.role.name() == 'ADMIN'} ? 'bg-danger' : 
+                                                     (${user.role.name() == 'DOCTOR'} ? 'bg-success' : 'bg-info')"
+                                      th:text="${user.role}">ROLE</span>
+                            </div>
+                            
+                            <div class="col-md-8">
+                                <h6 class="text-uppercase text-muted mb-3">Account Information</h6>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Username:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <span th:text="${user.username}">username</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Email:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <span th:text="${user.email}">email@example.com</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Full Name:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <span th:text="${user.fullName}">Full Name</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Role:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <span th:text="${user.role}">ROLE</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Account Status:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <span class="badge" 
+                                              th:classappend="${user.enabled} ? 'bg-success' : 'bg-danger'"
+                                              th:text="${user.enabled} ? 'Active' : 'Disabled'">Status</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Role-specific Information -->
+                        <hr>
+                        <div th:switch="${user.role.name()}">
+                            
+                            <!-- Admin Info -->
+                            <div th:case="'ADMIN'">
+                                <h6 class="text-uppercase text-muted mb-3">Administrator Privileges</h6>
+                                <div class="alert alert-info">
+                                    <i class="fas fa-shield-alt"></i> 
+                                    <strong>Administrator Access:</strong> You have full access to all system features including:
+                                    <ul class="mt-2 mb-0">
+                                        <li>Manage all patients and doctors</li>
+                                        <li>View and manage all appointments</li>
+                                        <li>Access system administration features</li>
+                                        <li>Full CRUD operations on all entities</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <!-- Doctor Info -->
+                            <div th:case="'DOCTOR'">
+                                <h6 class="text-uppercase text-muted mb-3">Doctor Privileges</h6>
+                                <div class="alert alert-success">
+                                    <i class="fas fa-user-md"></i> 
+                                    <strong>Doctor Access:</strong> Your account has the following permissions:
+                                    <ul class="mt-2 mb-0">
+                                        <li>View all patients in the system</li>
+                                        <li>Add and manage your own doctor profile (limit: 1)</li>
+                                        <li>View and manage appointments</li>
+                                        <li>Update your availability status</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <!-- Patient Info -->
+                            <div th:case="'PATIENT'">
+                                <h6 class="text-uppercase text-muted mb-3">Patient Privileges</h6>
+                                <div class="alert alert-primary">
+                                    <i class="fas fa-user-injured"></i> 
+                                    <strong>Patient Access:</strong> Your account has the following permissions:
+                                    <ul class="mt-2 mb-0">
+                                        <li>View all doctors and their specializations</li>
+                                        <li>Add and manage multiple patient records</li>
+                                        <li>Book and manage appointments</li>
+                                        <li>View appointment history and status</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Actions -->
+                        <hr>
+                        <h6 class="text-uppercase text-muted mb-3">Quick Actions</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <a th:href="@{/}" class="btn btn-primary w-100">
+                                    <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-2" th:if="${user.role.name() == 'PATIENT'}">
+                                <a th:href="@{/appointments/add}" class="btn btn-success w-100">
+                                    <i class="fas fa-calendar-plus"></i> Book Appointment
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-2" th:if="${user.role.name() == 'DOCTOR'}">
+                                <a th:href="@{/appointments/today}" class="btn btn-info w-100">
+                                    <i class="fas fa-calendar-day"></i> Today's Appointments
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-2" th:if="${user.role.name() == 'ADMIN'}">
+                                <a th:href="@{/patients}" class="btn btn-warning w-100">
+                                    <i class="fas fa-users-cog"></i> Manage System
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

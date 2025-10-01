@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="fas fa-hospital"></i> Hospital Management System</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/patients}">Patients</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/doctors}">Doctors</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/appointments}">Appointments</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-user text-primary"></i> Patient Details</h2>
+                    <div>
+                        <a th:href="@{/patients/edit/{id}(id=${patient.id})}" class="btn btn-warning">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a th:href="@{/patients}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="mb-0">Personal Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Full Name:</label>
+                                <p th:text="${patient.fullName}">John Doe</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Email:</label>
+                                <p th:text="${patient.email}">john@example.com</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Phone:</label>
+                                <p th:text="${patient.phone}">123-456-7890</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Gender:</label>
+                                <p th:text="${patient.gender}">Male</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Date of Birth:</label>
+                                <p th:text="${#temporals.format(patient.dateOfBirth, 'MMM dd, yyyy')}">Jan 15, 1990</p>
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label class="fw-bold">Address:</label>
+                                <p th:text="${patient.address}" th:if="${patient.address}">123 Main St, City</p>
+                                <p th:unless="${patient.address}" class="text-muted">Not provided</p>
+                            </div>
+                            <div class="col-md-12 mb-3" th:if="${patient.medicalHistory}">
+                                <label class="fw-bold">Medical History:</label>
+                                <p th:text="${patient.medicalHistory}">Medical history details</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="mb-0">Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/appointments/add(patientId=${patient.id})}" class="btn btn-primary">
+                                <i class="fas fa-calendar-plus"></i> Schedule Appointment
+                            </a>
+                            <a th:href="@{/patients/edit/{id}(id=${patient.id})}" class="btn btn-warning">
+                                <i class="fas fa-edit"></i> Edit Patient
+                            </a>
+                            <a th:href="@{/patients/delete/{id}(id=${patient.id})}" 
+                               class="btn btn-danger"
+                               onclick="return confirm('Are you sure you want to delete this patient?')">
+                                <i class="fas fa-trash"></i> Delete Patient
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

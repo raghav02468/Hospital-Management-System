@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEdit} ? 'Edit Appointment' : 'Schedule Appointment'">Schedule Appointment</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .search-container {
+            position: relative;
+        }
+        
+        .search-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 0.375rem;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .search-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .search-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .time-slot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .time-slot-btn {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .time-slot-btn:hover {
+            background: #e9ecef;
+        }
+        
+        .time-slot-btn.selected {
+            background: #007bff;
+            color: white;
+        }
+        
+        .time-slot-btn.unavailable {
+            background: #f8d7da;
+            color: #721c24;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="fas fa-hospital"></i> Hospital Management System</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/patients}">Patients</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/doctors}">Doctors</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/appointments}">Appointments</a></li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/logout}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h2 th:text="${isEdit} ? 'Edit Appointment' : 'Schedule New Appointment'">Schedule New Appointment</h2>
+        
+        <!-- Error Messages -->
+        <div th:if="${errorMessage}" class="alert alert-danger">
+            <span th:text="${errorMessage}"></span>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h5 class="mb-0">Appointment Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="${isEdit} ? @{/appointments/edit/{id}(id=${appointment.id})} : @{/appointments/add}" 
+                              th:object="${appointment}" method="post" id="appointmentForm">
+                            
+                            <!-- Hidden fields for form submission -->
+                            <input type="hidden" id="selectedPatientId" name="patientId" 
+                                   th:value="${appointment.patient != null ? appointment.patient.id : ''}">
+                            <input type="hidden" id="selectedDoctorId" name="doctorId" 
+                                   th:value="${appointment.doctor != null ? appointment.doctor.id : ''}">
+                            <input type="hidden" th:field="*{appointmentDate}" id="selectedDateTime">
+                            
+                            <div class="row">
+                                <!-- Patient Selection -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Patient *</label>
+                                    
+                                    <!-- Dropdown Menu -->
+                                    <select class="form-select mb-2" id="patientDropdown" onchange="selectPatientFromDropdown()">
+                                        <option value="">Select Patient from List</option>
+                                        <option th:each="patient : ${patients}" 
+                                                th:value="${patient.id}" 
+                                                th:text="${patient.firstName + ' ' + patient.lastName + ' - ' + patient.email}"
+                                                th:selected="${appointment.patient != null && patient.id == appointment.patient.id}">
+                                            Patient Name - Email
+                                        </option>
+                                    </select>
+                                    
+                                    <!-- Search Input -->
+                                    <div class="search-container">
+                                        <input type="text" class="form-control" id="patientSearch" 
+                                               placeholder="Or search patient..." autocomplete="off">
+                                        <div class="search-dropdown" id="patientSearchResults"></div>
+                                    </div>
+                                    
+                                    <div id="selectedPatientDisplay" class="mt-2" style="display: none;">
+                                        <div class="alert alert-info">
+                                            <strong>Selected:</strong> <span id="selectedPatientName"></span>
+                                            <button type="button" class="btn-close float-end" onclick="clearPatientSelection()"></button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Doctor Selection -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Doctor *</label>
+                                    
+                                    <!-- Dropdown Menu -->
+                                    <select class="form-select mb-2" id="doctorDropdown" onchange="selectDoctorFromDropdown()">
+                                        <option value="">Select Doctor from List</option>
+                                        <option th:each="doctor : ${doctors}" 
+                                                th:value="${doctor.id}" 
+                                                th:text="'Dr. ' + ${doctor.firstName} + ' ' + ${doctor.lastName} + ' - ' + ${doctor.specialization}"
+                                                th:selected="${appointment.doctor != null && doctor.id == appointment.doctor.id}">
+                                            Dr. Name - Specialization
+                                        </option>
+                                    </select>
+                                    
+                                    <!-- Search Input -->
+                                    <div class="search-container">
+                                        <input type="text" class="form-control" id="doctorSearch" 
+                                               placeholder="Or search doctor..." autocomplete="off">
+                                        <div class="search-dropdown" id="doctorSearchResults"></div>
+                                    </div>
+                                    
+                                    <div id="selectedDoctorDisplay" class="mt-2" style="display: none;">
+                                        <div class="alert alert-success">
+                                            <strong>Selected:</strong> <span id="selectedDoctorName"></span>
+                                            <button type="button" class="btn-close float-end" onclick="clearDoctorSelection()"></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Date Selection -->
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="appointmentDate" class="form-label">Appointment Date *</label>
+                                    <input type="date" class="form-control" id="appointmentDate" 
+                                           onchange="loadTimeSlots()" required>
+                                </div>
+                                <div class="col-md-6 mb-3" th:if="${isEdit}">
+                                    <label for="status" class="form-label">Status</label>
+                                    <select class="form-select" id="status" th:field="*{status}">
+                                        <option th:each="status : ${statuses}" 
+                                                th:value="${status}" 
+                                                th:text="${status}">SCHEDULED</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <!-- Time Slot Selection -->
+                            <div class="mb-3" id="timeSlotsContainer" style="display: none;">
+                                <label class="form-label">Available Time Slots *</label>
+                                <div class="time-slot-grid" id="timeSlotGrid">
+                                    <!-- Time slots will be loaded dynamically -->
+                                </div>
+                                <small class="text-muted">Click on an available time slot to select it.</small>
+                            </div>
+                            
+                            <!-- Reason -->
+                            <div class="mb-3">
+                                <label for="reason" class="form-label">Reason for Visit *</label>
+                                <textarea class="form-control" id="reason" rows="3" 
+                                          th:field="*{reason}"
+                                          placeholder="Enter reason for the appointment" required></textarea>
+                            </div>
+                            
+                            <!-- Notes for edit -->
+                            <div class="mb-3" th:if="${isEdit}">
+                                <label for="notes" class="form-label">Notes</label>
+                                <textarea class="form-control" id="notes" rows="3" 
+                                          th:field="*{notes}"
+                                          placeholder="Additional notes"></textarea>
+                            </div>
+                            
+                            <div class="d-flex justify-content-end gap-2">
+                                <a th:href="@{/appointments}" class="btn btn-secondary">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                                <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                                    <i class="fas fa-save"></i> 
+                                    <span th:text="${isEdit} ? 'Update Appointment' : 'Schedule Appointment'">Schedule Appointment</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Patient and Doctor data
+        let patients = [];
+        let doctors = [];
+        let selectedPatient = null;
+        let selectedDoctor = null;
+        let selectedTimeSlot = null;
+        
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPatients();
+            loadDoctors();
+            
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('appointmentDate').setAttribute('min', today);
+            
+            // Check if editing existing appointment
+            const existingDateTime = document.getElementById('selectedDateTime').value;
+            if (existingDateTime) {
+                try {
+                    const dateTime = new Date(existingDateTime);
+                    if (!isNaN(dateTime.getTime())) {
+                        const dateStr = dateTime.toISOString().split('T')[0];
+                        const timeStr = dateTime.toTimeString().substring(0, 5);
+                        document.getElementById('appointmentDate').value = dateStr;
+                        selectedTimeSlot = timeStr;
+                    }
+                } catch (e) {
+                    console.warn('Could not parse existing date time', e);
+                }
+            }
+            
+            // Initialize form state
+            checkFormComplete();
+        });
+        
+        // Load patients via AJAX
+        function loadPatients() {
+            fetch('/patients/api/appointment-booking')
+                .then(response => response.json())
+                .then(data => {
+                    patients = data || [];
+                    // Initialize existing patient selection if in edit mode
+                    const existingPatientId = document.getElementById('selectedPatientId').value;
+                    if (existingPatientId) {
+                        const patient = patients.find(p => p.id == existingPatientId);
+                        if (patient) {
+                            selectPatient(patient);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading patients:', error);
+                    patients = [];
+                });
+        }
+        
+        // Load doctors via AJAX  
+        function loadDoctors() {
+            fetch('/doctors/api/appointment-booking')
+                .then(response => response.json())
+                .then(data => {
+                    doctors = data || []; // Ensure doctors is always an array
+                    console.log('Loaded doctors:', doctors);
+                    
+                    // Initialize existing doctor selection if in edit mode
+                    const existingDoctorId = document.getElementById('selectedDoctorId').value;
+                    if (existingDoctorId && doctors.length > 0) {
+                        const doctor = doctors.find(d => d.id == existingDoctorId);
+                        if (doctor) {
+                            selectDoctor(doctor);
+                            // Load time slots for existing appointment
+                            if (document.getElementById('appointmentDate').value) {
+                                setTimeout(() => loadTimeSlots(), 500);
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading doctors:', error);
+                    doctors = []; // Ensure doctors is always an array even on error
+                });
+        }
+        
+        // Select patient from dropdown
+        function selectPatientFromDropdown() {
+            const dropdown = document.getElementById('patientDropdown');
+            const patientId = dropdown.value;
+            
+            if (patientId) {
+                const patient = patients.find(p => p.id == patientId);
+                if (patient) {
+                    selectPatient(patient);
+                }
+            } else {
+                clearPatientSelection();
+            }
+        }
+        
+        // Select doctor from dropdown — improved: fallback to API if not in local array
+        function selectDoctorFromDropdown() {
+            const dropdown = document.getElementById('doctorDropdown');
+            const doctorId = dropdown.value;
+            
+            console.log('Doctor dropdown changed, ID:', doctorId);
+            console.log('Available doctors:', doctors);
+            
+            if (doctorId) {
+                // If doctors array is empty, reload it then retry
+                if (!Array.isArray(doctors) || doctors.length === 0) {
+                    console.log('Reloading doctors data...');
+                    loadDoctors();
+                    // Try again after a short delay
+                    setTimeout(() => {
+                        if (doctors.length > 0) {
+                            selectDoctorFromDropdown();
+                        }
+                    }, 1000);
+                    return;
+                }
+                
+                const doctor = doctors.find(d => d.id == doctorId);
+                console.log('Found doctor:', doctor);
+                if (doctor) {
+                    selectDoctor(doctor);
+                } else {
+                    // Fallback: fetch doctor by id from server
+                    console.log('Doctor not found in array - attempting API fallback');
+                    fetch(`/doctors/api/${doctorId}`)
+                        .then(response => {
+                            if (!response.ok) throw new Error('Network error during doctor fetch');
+                            return response.json();
+                        })
+                        .then(d => {
+                            // Some servers may return {} for empty Optional; check existence
+                            if (d && (d.id !== undefined && d.id !== null)) {
+                                console.log('Fetched doctor via fallback:', d);
+                                selectDoctor(d);
+                            } else {
+                                console.warn('API fallback did not return a valid doctor object. Setting hidden id so server receives it.');
+                                // still set hidden field so server receives doctorId on submit
+                                document.getElementById('selectedDoctorId').value = doctorId;
+                                document.getElementById('doctorDropdown').value = doctorId;
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Error fetching doctor via API fallback:', err);
+                            // As last resort, set hidden id so the server gets the id on submit
+                            document.getElementById('selectedDoctorId').value = doctorId;
+                            document.getElementById('doctorDropdown').value = doctorId;
+                        });
+                }
+            } else {
+                clearDoctorSelection();
+            }
+        }
+        
+        // Patient search functionality
+        document.getElementById('patientSearch').addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const results = document.getElementById('patientSearchResults');
+            
+            if (searchTerm.length < 2) {
+                results.style.display = 'none';
+                return;
+            }
+            
+            const filteredPatients = patients.filter(patient => 
+                (patient.firstName && patient.firstName.toLowerCase().includes(searchTerm)) ||
+                (patient.lastName && patient.lastName.toLowerCase().includes(searchTerm)) ||
+                (patient.email && patient.email.toLowerCase().includes(searchTerm))
+            );
+            
+            displayPatientSearchResults(filteredPatients);
+        });
+        
+        // Doctor search functionality
+        document.getElementById('doctorSearch').addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const results = document.getElementById('doctorSearchResults');
+            
+            if (searchTerm.length < 2) {
+                results.style.display = 'none';
+                return;
+            }
+            
+            const filteredDoctors = doctors.filter(doctor => 
+                (doctor.firstName && doctor.firstName.toLowerCase().includes(searchTerm)) ||
+                (doctor.lastName && doctor.lastName.toLowerCase().includes(searchTerm)) ||
+                (doctor.specialization && doctor.specialization.toLowerCase().includes(searchTerm))
+            );
+            
+            displayDoctorSearchResults(filteredDoctors);
+        });
+        
+        function displayPatientSearchResults(patients) {
+            const results = document.getElementById('patientSearchResults');
+            results.innerHTML = '';
+            
+            patients.forEach(patient => {
+                const div = document.createElement('div');
+                div.className = 'search-item';
+                div.innerHTML = `
+                    <strong>${patient.firstName} ${patient.lastName}</strong><br>
+                    <small class="text-muted">${patient.email} | ${patient.phone}</small>
+                `;
+                div.onclick = () => selectPatient(patient);
+                results.appendChild(div);
+            });
+            
+            results.style.display = patients.length > 0 ? 'block' : 'none';
+        }
+        
+        function displayDoctorSearchResults(doctors) {
+            const results = document.getElementById('doctorSearchResults');
+            results.innerHTML = '';
+            
+            doctors.forEach(doctor => {
+                const div = document.createElement('div');
+                div.className = 'search-item';
+                div.innerHTML = `
+                    <strong>Dr. ${doctor.firstName} ${doctor.lastName}</strong><br>
+                    <small class="text-muted">${doctor.specialization} | ${doctor.email}</small>
+                `;
+                div.onclick = () => selectDoctor(doctor);
+                results.appendChild(div);
+            });
+            
+            results.style.display = doctors.length > 0 ? 'block' : 'none';
+        }
+        
+        function selectPatient(patient) {
+            console.log('Selecting patient:', patient); // Debug log
+            selectedPatient = patient;
+            document.getElementById('selectedPatientId').value = patient.id;
+            document.getElementById('selectedPatientName').textContent = 
+                `${patient.firstName} ${patient.lastName} (${patient.email})`;
+            document.getElementById('selectedPatientDisplay').style.display = 'block';
+            document.getElementById('patientSearch').value = '';
+            document.getElementById('patientSearchResults').style.display = 'none';
+            document.getElementById('patientDropdown').value = patient.id;
+            
+            checkFormComplete();
+        }
+        
+        function selectDoctor(doctor) {
+            console.log('Selecting doctor:', doctor); // Debug log
+            selectedDoctor = doctor;
+            document.getElementById('selectedDoctorId').value = doctor.id;
+            document.getElementById('selectedDoctorName').textContent = 
+                `Dr. ${doctor.firstName} ${doctor.lastName} (${doctor.specialization})`;
+            document.getElementById('selectedDoctorDisplay').style.display = 'block';
+            document.getElementById('doctorSearch').value = '';
+            document.getElementById('doctorSearchResults').style.display = 'none';
+            document.getElementById('doctorDropdown').value = doctor.id;
+            
+            // Load time slots if date is selected
+            if (document.getElementById('appointmentDate').value) {
+                loadTimeSlots();
+            }
+            
+            checkFormComplete();
+        }
+        
+        function clearPatientSelection() {
+            selectedPatient = null;
+            document.getElementById('selectedPatientId').value = '';
+            document.getElementById('selectedPatientDisplay').style.display = 'none';
+            document.getElementById('patientDropdown').value = '';
+            checkFormComplete();
+        }
+        
+        function clearDoctorSelection() {
+            selectedDoctor = null;
+            document.getElementById('selectedDoctorId').value = '';
+            document.getElementById('selectedDoctorDisplay').style.display = 'none';
+            document.getElementById('doctorDropdown').value = '';
+            document.getElementById('timeSlotsContainer').style.display = 'none';
+            selectedTimeSlot = null;
+            document.getElementById('selectedDateTime').value = '';
+            checkFormComplete();
+        }
+        
+        function loadTimeSlots() {
+            if (!selectedDoctor || !document.getElementById('appointmentDate').value) {
+                console.log('Cannot load time slots - missing doctor or date'); // Debug log
+                return;
+            }
+            
+            const date = document.getElementById('appointmentDate').value;
+            const doctorId = selectedDoctor.id;
+            
+            console.log('Loading time slots for doctor:', doctorId, 'date:', date); // Debug log
+            
+            fetch(`/appointments/api/available-slots?doctorId=${doctorId}&date=${date}`)
+                .then(response => response.json())
+                .then(slots => {
+                    console.log('Received time slots:', slots); // Debug log
+                    displayTimeSlots(slots);
+                })
+                .catch(error => {
+                    console.error('Error loading time slots:', error);
+                    displayTimeSlots(generateTimeSlots());
+                });
+        }
+        
+        function generateTimeSlots() {
+            const slots = [];
+            for (let hour = 9; hour <= 21; hour++) {
+                for (let minute = 0; minute < 60; minute += 30) {
+                    if (hour === 21 && minute > 0) break;
+                    const timeString = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
+                    slots.push(timeString);
+                }
+            }
+            return slots;
+        }
+        
+        function displayTimeSlots(slots) {
+            const container = document.getElementById('timeSlotGrid');
+            container.innerHTML = '';
+            
+            slots.forEach(slot => {
+                const btn = document.createElement('div');
+                btn.className = 'time-slot-btn';
+                btn.textContent = slot;
+                btn.onclick = () => selectTimeSlot(slot, btn);
+                
+                // Highlight selected slot if editing
+                if (selectedTimeSlot === slot) {
+                    btn.classList.add('selected');
+                }
+                
+                container.appendChild(btn);
+            });
+            
+            document.getElementById('timeSlotsContainer').style.display = 'block';
+        }
+        
+        function selectTimeSlot(time, element) {
+            // Remove previous selection
+            document.querySelectorAll('.time-slot-btn.selected').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            // Add selection to clicked element
+            element.classList.add('selected');
+            selectedTimeSlot = time;
+            
+            // Set the datetime value
+            const date = document.getElementById('appointmentDate').value;
+            const dateTime = date + 'T' + time;
+            document.getElementById('selectedDateTime').value = dateTime;
+            
+            console.log('Selected time slot:', time, 'DateTime:', dateTime); // Debug log
+            
+            checkFormComplete();
+        }
+        
+        function checkFormComplete() {
+            const submitBtn = document.getElementById('submitBtn');
+            const reasonValue = document.getElementById('reason').value.trim();
+            const isComplete = selectedPatient && selectedDoctor && selectedTimeSlot && reasonValue;
+            
+            console.log('Form complete check:', {
+                selectedPatient: !!selectedPatient,
+                selectedDoctor: !!selectedDoctor,
+                selectedTimeSlot: !!selectedTimeSlot,
+                reasonValue: !!reasonValue,
+                isComplete: isComplete
+            }); // Debug log
+            
+            submitBtn.disabled = !isComplete;
+        }
+        
+        // Check form completion on reason input
+        document.getElementById('reason').addEventListener('input', checkFormComplete);
+        
+        // Hide search results when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.search-container')) {
+                document.getElementById('patientSearchResults').style.display = 'none';
+                document.getElementById('doctorSearchResults').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

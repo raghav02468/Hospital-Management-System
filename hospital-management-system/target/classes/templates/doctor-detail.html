@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="fas fa-hospital"></i> Hospital Management System</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/patients}">Patients</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/doctors}">Doctors</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/appointments}">Appointments</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-user-md text-primary"></i> Doctor Details</h2>
+                    <div>
+                        <a th:href="@{/doctors/edit/{id}(id=${doctor.id})}" class="btn btn-warning">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a th:href="@{/doctors}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="mb-0">Professional Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Full Name:</label>
+                                <p th:text="${doctor.fullName}">Dr. John Doe</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Email:</label>
+                                <p th:text="${doctor.email}">doctor@example.com</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Phone:</label>
+                                <p th:text="${doctor.phone}">123-456-7890</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Specialization:</label>
+                                <p><span class="badge bg-info fs-6" th:text="${doctor.specialization}">Cardiology</span></p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">License Number:</label>
+                                <p th:text="${doctor.licenseNumber}">MD12345</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Experience:</label>
+                                <p th:text="${doctor.experienceYears} + ' years'" th:if="${doctor.experienceYears}">5 years</p>
+                                <p th:unless="${doctor.experienceYears}" class="text-muted">Not specified</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Consultation Fee:</label>
+                                <p th:text="'$' + ${doctor.consultationFee}" th:if="${doctor.consultationFee}">$100</p>
+                                <p th:unless="${doctor.consultationFee}" class="text-muted">Not specified</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="fw-bold">Availability:</label>
+                                <p>
+                                    <span class="badge fs-6" 
+                                          th:classappend="${doctor.isAvailable} ? 'bg-success' : 'bg-danger'"
+                                          th:text="${doctor.isAvailable} ? 'Available' : 'Unavailable'">Available</span>
+                                </p>
+                            </div>
+                            <div class="col-md-12 mb-3" th:if="${doctor.qualification}">
+                                <label class="fw-bold">Qualification:</label>
+                                <p th:text="${doctor.qualification}">Medical qualifications</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="mb-0">Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/appointments/add(doctorId=${doctor.id})}" class="btn btn-primary">
+                                <i class="fas fa-calendar-plus"></i> Schedule Appointment
+                            </a>
+                            <a th:href="@{/doctors/edit/{id}(id=${doctor.id})}" class="btn btn-warning">
+                                <i class="fas fa-edit"></i> Edit Doctor
+                            </a>
+                            <a th:href="@{/doctors/toggle-availability/{id}(id=${doctor.id})}" class="btn btn-info">
+                                <i class="fas fa-toggle-on"></i> Toggle Availability
+                            </a>
+                            <a th:href="@{/doctors/delete/{id}(id=${doctor.id})}" 
+                               class="btn btn-danger"
+                               onclick="return confirm('Are you sure you want to delete this doctor?')">
+                                <i class="fas fa-trash"></i> Delete Doctor
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

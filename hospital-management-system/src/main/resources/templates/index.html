@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Management System - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-hospital"></i> Hospital Management System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/}">
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'DOCTOR', 'PATIENT')">
+                        <a class="nav-link" th:href="@{/patients}">
+                            <i class="fas fa-user-injured"></i> Patients
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'DOCTOR')">
+                        <a class="nav-link" th:href="@{/doctors}">
+                            <i class="fas fa-user-md"></i> Doctors
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'DOCTOR', 'PATIENT')">
+                        <a class="nav-link" th:href="@{/appointments}">
+                            <i class="fas fa-calendar-check"></i> Appointments
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user"></i> <span sec:authentication="name">User</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/profile}"><i class="fas fa-user-cog"></i> Profile</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" th:href="@{/logout}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid py-4">
+        <!-- Alert Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Dashboard Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="h2 mb-0">
+                    <i class="fas fa-tachometer-alt text-primary"></i> 
+                    Hospital Dashboard
+                </h1>
+                <p class="text-muted">
+                    Welcome back, <span sec:authentication="name" class="fw-bold">User</span>
+                    <span class="badge bg-info ms-2" sec:authentication="authorities">ROLE</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Total Patients
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${totalPatients}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-user-injured fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    Total Doctors
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${totalDoctors}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-user-md fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                    Available Doctors
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${availableDoctors}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Upcoming Appointments
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${upcomingAppointments}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-bolt"></i> Quick Actions
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 mb-3" sec:authorize="hasAnyRole('ADMIN', 'PATIENT')">
+                                <a th:href="@{/patients/add}" class="btn btn-primary btn-block">
+                                    <i class="fas fa-user-plus"></i> Add New Patient
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-3" sec:authorize="hasAnyRole('ADMIN', 'DOCTOR')">
+                                <a th:href="@{/doctors/add}" class="btn btn-success btn-block">
+                                    <i class="fas fa-user-md"></i> Add New Doctor
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-3" sec:authorize="hasAnyRole('ADMIN', 'DOCTOR', 'PATIENT')">
+                                <a th:href="@{/appointments/add}" class="btn btn-info btn-block">
+                                    <i class="fas fa-calendar-plus"></i> Schedule Appointment
+                                </a>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <a th:href="@{/appointments/today}" class="btn btn-warning btn-block">
+                                    <i class="fas fa-calendar-day"></i> Today's Appointments
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="row">
+            <!-- Today's Appointments -->
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-calendar-day"></i> Today's Appointments
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(todayAppointments)}" class="text-center text-muted py-4">
+                            <i class="fas fa-calendar-times fa-3x mb-3"></i>
+                            <p>No appointments scheduled for today</p>
+                        </div>
+                        <div th:if="${!#lists.isEmpty(todayAppointments)}">
+                            <div th:each="appointment : ${todayAppointments}" class="border-bottom pb-2 mb-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong th:text="${appointment.patient.fullName}">Patient Name</strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            with <span th:text="${appointment.doctor.fullName}">Doctor Name</span>
+                                        </small>
+                                    </div>
+                                    <div class="text-end">
+                                        <small th:text="${#temporals.format(appointment.appointmentDate, 'HH:mm')}">Time</small>
+                                        <br>
+                                        <span class="badge" 
+                                              th:classappend="${appointment.status.name() == 'SCHEDULED'} ? 'bg-warning' : 
+                                                             (${appointment.status.name() == 'COMPLETED'} ? 'bg-success' : 'bg-danger')"
+                                              th:text="${appointment.status}">Status</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center mt-3">
+                                <a th:href="@{/appointments/today}" class="btn btn-sm btn-outline-primary">View All</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Appointments -->
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-calendar-alt"></i> Upcoming Appointments
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(recentUpcomingAppointments)}" class="text-center text-muted py-4">
+                            <i class="fas fa-calendar-times fa-3x mb-3"></i>
+                            <p>No upcoming appointments</p>
+                        </div>
+                        <div th:if="${!#lists.isEmpty(recentUpcomingAppointments)}">
+                            <div th:each="appointment : ${recentUpcomingAppointments}" class="border-bottom pb-2 mb-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong th:text="${appointment.patient.fullName}">Patient Name</strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            with <span th:text="${appointment.doctor.fullName}">Doctor Name</span>
+                                        </small>
+                                    </div>
+                                    <div class="text-end">
+                                        <small th:text="${#temporals.format(appointment.appointmentDate, 'MMM dd, yyyy HH:mm')}">Date Time</small>
+                                        <br>
+                                        <span class="badge bg-primary" th:text="${appointment.status}">Status</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center mt-3">
+                                <a th:href="@{/appointments/upcoming}" class="btn btn-sm btn-outline-primary">View All</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/script.js}"></script>
+</body>
+</html>

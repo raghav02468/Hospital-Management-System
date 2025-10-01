@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEdit} ? 'Edit Doctor' : 'Add Doctor'">Add Doctor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="fas fa-hospital"></i> Hospital Management System</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/patients}">Patients</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/doctors}">Doctors</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/appointments}">Appointments</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h2 th:text="${isEdit} ? 'Edit Doctor' : 'Add New Doctor'">Add New Doctor</h2>
+        
+        <!-- Error Messages -->
+        <div th:if="${errorMessage}" class="alert alert-danger">
+            <span th:text="${errorMessage}"></span>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="mb-0">Doctor Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="${isEdit} ? @{/doctors/edit/{id}(id=${doctor.id})} : @{/doctors/add}" 
+                              th:object="${doctor}" method="post" class="row g-3">
+                            
+                            <div class="col-md-6">
+                                <label for="firstName" class="form-label">First Name *</label>
+                                <input type="text" class="form-control" id="firstName" 
+                                       th:field="*{firstName}" 
+                                       th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="lastName" class="form-label">Last Name *</label>
+                                <input type="text" class="form-control" id="lastName" 
+                                       th:field="*{lastName}"
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="email" 
+                                       th:field="*{email}"
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label">Phone *</label>
+                                <input type="text" class="form-control" id="phone" 
+                                       th:field="*{phone}"
+                                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="specialization" class="form-label">Specialization *</label>
+                                <select class="form-select" id="specialization" th:field="*{specialization}" required>
+                                    <option value="">Select Specialization</option>
+                                    <option value="Cardiology">Cardiology</option>
+                                    <option value="Dermatology">Dermatology</option>
+                                    <option value="Pediatrics">Pediatrics</option>
+                                    <option value="Neurology">Neurology</option>
+                                    <option value="Orthopedics">Orthopedics</option>
+                                    <option value="Oncology">Oncology</option>
+                                    <option value="Psychiatry">Psychiatry</option>
+                                    <option value="General Medicine">General Medicine</option>
+                                    <option value="Surgery">Surgery</option>
+                                    <option value="Radiology">Radiology</option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('specialization')}" th:errors="*{specialization}"></div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="licenseNumber" class="form-label">License Number *</label>
+                                <input type="text" class="form-control" id="licenseNumber" 
+                                       th:field="*{licenseNumber}"
+                                       th:classappend="${#fields.hasErrors('licenseNumber')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('licenseNumber')}" th:errors="*{licenseNumber}"></div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="experienceYears" class="form-label">Experience (Years)</label>
+                                <input type="number" class="form-control" id="experienceYears" 
+                                       th:field="*{experienceYears}" min="0">
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="consultationFee" class="form-label">Consultation Fee</label>
+                                <input type="number" step="0.01" class="form-control" id="consultationFee" 
+                                       th:field="*{consultationFee}" min="0">
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="qualification" class="form-label">Qualification</label>
+                                <textarea class="form-control" id="qualification" rows="3" 
+                                          th:field="*{qualification}" placeholder="Enter qualifications and certifications"></textarea>
+                            </div>
+                            
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="isAvailable" 
+                                           th:field="*{isAvailable}">
+                                    <label class="form-check-label" for="isAvailable">
+                                        Available for appointments
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> 
+                                    <span th:text="${isEdit} ? 'Update Doctor' : 'Add Doctor'">Add Doctor</span>
+                                </button>
+                                <a th:href="@{/doctors}" class="btn btn-secondary ms-2">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
